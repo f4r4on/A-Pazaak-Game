@@ -4,9 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script type="module" src="https://cdn.jsdelivr.net/npm/@interactjs/interactjs/index.min.js"></script>
     <script src="script.js" defer></script>
     <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="img/green/green-10.png">
+    <meta name="description" content="Pazaak, el juego de cartas de Star Wars: Knights of the Old Republic, para jugar en el navegador contra la IA.">
     <title>A Pazaak Game</title>
 </head>
 
@@ -14,92 +15,93 @@
     <div class="contenedorPrincipal">
         <div class="header">
             <h1>A Pazaak Game</h1>
-            <h4>From the Star Wars: KOTOR saga</h4>
+            <p>From the Star Wars: KOTOR saga</p>
         </div>
-        <div id="tableroPrincipal" class="tableroPrincipal">
-            <div class="tablero">
-                <div class="topRow alwaysDisplay"></div>
-                <div class="vidasA alwaysDisplay">
-                    <div class="vida vida--jugadorA"></div>
-                    <div class="vida vida--jugadorA"></div>
-                    <div class="vida vida--jugadorA"></div>
-                </div>
-                <div class="vidasB alwaysDisplay">
-                    <div class="vida vida--jugadorB"></div>
-                    <div class="vida vida--jugadorB"></div>
-                    <div class="vida vida--jugadorB"></div>
-                </div>
-                <div id="puntosA" class="puntosA alwaysDisplay">
-                    <p>Puntos: 00</p>
-                </div>
-                <div id="puntosB" class="puntosB alwaysDisplay">
-                    <p>Puntos: 00</p>
-                </div>
-                <div class="verticalRow alwaysDisplay"></div>
-                <div class="zonaCartas">
-                    <div class="zonaCartasA">
-                        <div class="carta zcA" id="a1"></div>
-                        <div class="carta zcA" id="a2"></div>
-                        <div class="carta zcA" id="a3"></div>
-                        <div class="carta zcA" id="a4"></div>
-                        <div class="carta zcA" id="a5"></div>
-                        <div class="carta zcA" id="a6"></div>
-                        <div class="carta zcA" id="a7"></div>
-                        <div class="carta zcA" id="a8"></div>
-                        <div class="carta zcA" id="a9"></div>
-                        <div class="carta zcA" id="a10"></div>
+        <div class="zonaJuego">
+            <div id="tableroPrincipal" class="tableroPrincipal" inert>
+                <div class="tablero">
+                    <div class="topRow alwaysDisplay"></div>
+                    <div class="vidasA alwaysDisplay" role="img" aria-label="Tus vidas: 3">
+                        <div class="vida vida--jugadorA"></div>
+                        <div class="vida vida--jugadorA"></div>
+                        <div class="vida vida--jugadorA"></div>
                     </div>
-                    <div class="zonaCartasB">
-                        <div class="carta zcB" id="b1"></div>
-                        <div class="carta zcB" id="b2"></div>
-                        <div class="carta zcB" id="b3"></div>
-                        <div class="carta zcB" id="b4"></div>
-                        <div class="carta zcB" id="b5"></div>
-                        <div class="carta zcB" id="b6"></div>
-                        <div class="carta zcB" id="b7"></div>
-                        <div class="carta zcB" id="b8"></div>
-                        <div class="carta zcB" id="b9"></div>
-                        <div class="carta zcB" id="b10"></div>
+                    <div class="vidasB alwaysDisplay" role="img" aria-label="Vidas del oponente: 3">
+                        <div class="vida vida--jugadorB"></div>
+                        <div class="vida vida--jugadorB"></div>
+                        <div class="vida vida--jugadorB"></div>
                     </div>
+                    <div id="puntosA" class="puntosA alwaysDisplay">
+                        Puntos: 00
+                    </div>
+                    <div id="puntosB" class="puntosB alwaysDisplay">
+                        Puntos: 00
+                    </div>
+                    <div class="verticalRow alwaysDisplay"></div>
+                    <div class="zonaCartas">
+                        <div class="zonaCartasA">
+                            <div class="carta zcA" id="a1"></div>
+                            <div class="carta zcA" id="a2"></div>
+                            <div class="carta zcA" id="a3"></div>
+                            <div class="carta zcA" id="a4"></div>
+                            <div class="carta zcA" id="a5"></div>
+                            <div class="carta zcA" id="a6"></div>
+                            <div class="carta zcA" id="a7"></div>
+                            <div class="carta zcA" id="a8"></div>
+                            <div class="carta zcA" id="a9"></div>
+                            <div class="carta zcA" id="a10"></div>
+                        </div>
+                        <div class="zonaCartasB">
+                            <div class="carta zcB" id="b1"></div>
+                            <div class="carta zcB" id="b2"></div>
+                            <div class="carta zcB" id="b3"></div>
+                            <div class="carta zcB" id="b4"></div>
+                            <div class="carta zcB" id="b5"></div>
+                            <div class="carta zcB" id="b6"></div>
+                            <div class="carta zcB" id="b7"></div>
+                            <div class="carta zcB" id="b8"></div>
+                            <div class="carta zcB" id="b9"></div>
+                            <div class="carta zcB" id="b10"></div>
+                        </div>
+                    </div>
+                    <div class="midRow"></div>
+                    <div class="contenedorMano">
+                        <div class="cartasManoA">
+                            <button type="button" class="cartaMano cmA" id="ma1" disabled></button>
+                            <button type="button" class="cartaMano cmA" id="ma2" disabled></button>
+                            <button type="button" class="cartaMano cmA" id="ma3" disabled></button>
+                            <button type="button" class="cartaMano cmA" id="ma4" disabled></button>
+                        </div>
+                        <div class="cartasManoB">
+                            <div class="cartaMano cmB" id="mb1"><img src="img/enemy/grey.png" alt="Carta oculta" class="cardImage"></div>
+                            <div class="cartaMano cmB" id="mb2"><img src="img/enemy/grey.png" alt="Carta oculta" class="cardImage"></div>
+                            <div class="cartaMano cmB" id="mb3"><img src="img/enemy/grey.png" alt="Carta oculta" class="cardImage"></div>
+                            <div class="cartaMano cmB" id="mb4"><img src="img/enemy/grey.png" alt="Carta oculta" class="cardImage"></div>
+                        </div>
+                    </div>
+                    <div class="botRow"></div>
                 </div>
-                <div class="midRow"></div>
-                <div class="contenedorMano">
-                    <div class="cartasManoA">
-                        <div class="cartaMano cmA" id="ma1"></div>
-                        <div class="cartaMano cmA" id="ma2"></div>
-                        <div class="cartaMano cmA" id="ma3"></div>
-                        <div class="cartaMano cmA" id="ma4"></div>
-                    </div>
-                    <div class="cartasManoB">
-                        <div class="cartaMano cmB" id="mb1"> <img src="img/enemy/grey.png" alt="" class="cardImage"> </div>
-                        <div class="cartaMano cmB" id="mb2"> <img src="img/enemy/grey.png" alt="" class="cardImage"> </div>
-                        <div class="cartaMano cmB" id="mb3"> <img src="img/enemy/grey.png" alt="" class="cardImage"> </div>
-                        <div class="cartaMano cmB" id="mb4"> <img src="img/enemy/grey.png" alt="" class="cardImage"> </div>
-                    </div>
+                <div class="contenedorBotones alwaysDisplay">
+                    <button id="pasarTurno" class="btn" disabled>Pasar Turno</button>
+                    <button id="plantarse" class="btn" disabled>Plantarse</button>
+                    <button id="reload" class="btn">Reiniciar</button>
                 </div>
-                <div class="botRow"></div>
-            </div>
-            <div class="contenedorBotones alwaysDisplay">
-                <button id="pasarTurno" class="btn">Pasar Turno</button>
-                <button id="plantarse" class="btn">Plantarse</button>
-                <button id="reload" class="btn">Reiniciar</button>
+
+                <div id="ganador1" class="ganador ganador1">
+                    <p id="texto1" class="text texto1"></p>
+                </div>
+                <div id="ganador2" class="ganador ganador2">
+                    <p id="texto2" class="text texto2"></p>
+                </div>
             </div>
 
-            <div id="ganador1" class="ganador1">
-                <p id="texto1" class="text texto1">¡El Jugador 1 es el ganador!</p>
-            </div>
-            <div id="ganador2" class="ganador2">
-                <p id="texto2" class="text texto2">¡El Jugador 2 es el ganador!</p>
-            </div>
-        </div>
-
-        <div>
-            <button id="comenzarJuego" class="btn btnEmpezar">Comezar</button>
+            <p id="anuncio" class="soloLectores" role="status"></p>
+            <button id="comenzarJuego" class="btn btnEmpezar">Comenzar</button>
         </div>
     </div>
     <footer>
         <div class="footer">
-            <h4>Made by: f4r4on</h4>
+            <p>Made by: f4r4on</p>
         </div>
     </footer>
 </body>

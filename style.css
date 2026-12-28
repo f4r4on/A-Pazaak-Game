@@ -3,7 +3,7 @@
     font-style: normal;
     font-display: swap;
     font-weight: 400;
-    src: url(https://cdn.jsdelivr.net/fontsource/fonts/jersey-25@latest/latin-400-normal.woff2) format('woff2'), url(https://cdn.jsdelivr.net/fontsource/fonts/jersey-25@latest/latin-400-normal.woff) format('woff');
+    src: url(https://cdn.jsdelivr.net/fontsource/fonts/jersey-25@5.2.8/latin-400-normal.woff2) format('woff2'), url(https://cdn.jsdelivr.net/fontsource/fonts/jersey-25@5.2.8/latin-400-normal.woff) format('woff');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -30,7 +30,7 @@
 
 body {
     background-color: var(--color-bg);
-    font-family: 'Jersey 25', sans-serif;
+    font-family: var(--font-main);
 }
 
 /* || ELEMENTOS CONTENEDOR PRINCIPAL || */
@@ -52,16 +52,31 @@ body {
     padding-bottom: 3.125rem;
 }
 
+.header p,
+.footer p {
+    font-weight: bold;
+}
+
 /* || ELEMENTOS TABLERO || */
+
+.zonaJuego {
+    position: relative;
+    width: 62.5rem;
+    max-width: calc(100% - 1rem);
+}
 
 .tableroPrincipal {
     height: auto;
-    width: 62.5rem;
+    width: 100%;
     background-color: var(--color-tablero);
     border-radius: 0.9375rem;
     border: 0.125rem solid #fff;
     filter: blur(0.3125rem);
     position: relative;
+}
+
+.tableroPrincipal.en-juego {
+    filter: none;
 }
 
 .tablero {
@@ -137,7 +152,8 @@ body {
 }
 
 .vida--perdida {
-    background-color: #b62e24;
+    background: none;
+    border: 0.1875rem solid #b62e24;
 }
 
 /* || ELEMENTO PUNTUACION || */
@@ -259,21 +275,16 @@ body {
 .carta {
     display: flex;
     position: relative;
-    transition: background-color 0.5s;
-}
-
-.carta:hover {
-    cursor: pointer;
-    background-color: #00C891;
 }
 
 .cartaMano {
     display: flex;
+    border: none;
     position: relative;
     transition: background-color 0.5s;
 }
 
-.cartaMano:hover {
+.cartaMano:enabled:hover {
     cursor: pointer;
     background-color: #00C891;
 }
@@ -288,9 +299,14 @@ body {
     transition: transform 0.25s;
 }
 
-.cardImage:hover {
+.cartaMano:enabled:hover .cardImage {
     transform: scale(1.1);
+}
 
+.cartaMano:focus-visible,
+.btn:focus-visible {
+    outline: 3px solid #FFD700;
+    outline-offset: 3px;
 }
 
 
@@ -317,7 +333,8 @@ body {
 }
 
 .btn {
-    font-size: 16px;
+    font-family: var(--font-main);
+    font-size: 1.125rem;
     width: 6.25rem;
     height: 2.1875rem;
     background: var(--color-botones);
@@ -327,13 +344,20 @@ body {
     cursor: pointer;
 }
 
-.btn:hover {
+.btn:enabled:hover {
     color: #fff;
 }
 
+.btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
 .btnEmpezar {
-    position: relative;
-    bottom: 300px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
     z-index: 2;
 }
 
@@ -342,48 +366,41 @@ body {
 .text {
     font-size: 22px;
     color: var(--color-texto);
-    position: relative;
+    background: var(--color-bg);
+    border: 1.5px solid var(--color-texto);
+    border-radius: 0.9375rem;
+    padding: 0.4rem 1rem;
+}
+
+.ganador {
+    display: none;
+    position: absolute;
+    top: 0;
+    width: 50%;
+    height: 100%;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 0 0.5rem;
+}
+
+/* Oscurece un poco la mitad del jugador sin tapar sus cartas */
+.ganador.atenuado {
+    background: rgba(3, 21, 16, 0.45);
+}
+
+.ganador.visible {
+    display: flex;
 }
 
 .ganador1 {
-    position: absolute;
     left: 0;
-    top: 0;
-    width: 50%;
-    height: 100%;
-
-    background-color: var(--color-tablero);
-
     border-radius: 0.9375rem 0 0 0.9375rem;
-
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-
-    opacity: 0.9;
 }
 
 .ganador2 {
-    position: absolute;
     left: 50%;
-    top: 0;
-    width: 50%;
-    height: 100%;
-
-    background-color: var(--color-tablero);
-
     border-radius: 0 0.9375rem 0.9375rem 0;
-
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-
-    opacity: 0.9;
-}
-
-.ganador1,
-.ganador2 {
-    display: none;
 }
 
 .alwaysDisplay {
@@ -391,14 +408,121 @@ body {
 }
 
 
+/* || TEXTO SOLO PARA LECTORES DE PANTALLA || */
+
+.soloLectores {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* || TEXTO FOOTER || */
 
 .footer {
-    position: fixed;
-    bottom: 0;
-    left: 0;
     width: 100%;
     padding: 1.5625rem;
     color: var(--color-texto);
     text-align: center;
+}
+
+/* || PANTALLAS PEQUEÑAS || */
+
+@media (max-width: 64rem) {
+    .header {
+        padding-bottom: 1.5rem;
+    }
+
+    .tablero {
+        padding: 1rem 0.5rem;
+        column-gap: 0.25rem;
+    }
+
+    .verticalRow {
+        top: 1rem;
+        height: calc(100% - 2rem);
+    }
+
+    .vidasA,
+    .vidasB {
+        gap: 0.25rem;
+    }
+
+    .vida {
+        height: 0.9rem;
+        width: 0.9rem;
+    }
+
+    .puntosA,
+    .puntosB {
+        margin: 0 0.5rem;
+        font-size: 1.1rem;
+    }
+
+    .zonaCartasA,
+    .zonaCartasB {
+        grid-template-columns: repeat(5, minmax(0, 3.75rem));
+        gap: 0.4rem 0.25rem;
+        justify-content: center;
+        padding: 0.75rem 0.25rem;
+    }
+
+    .cartasManoA,
+    .cartasManoB {
+        grid-template-columns: repeat(4, minmax(0, 3.75rem));
+        gap: 0.4rem;
+        justify-content: center;
+        padding: 0.75rem 0.25rem;
+    }
+
+    .zonaCartas,
+    .contenedorMano {
+        column-gap: 0.25rem;
+    }
+
+    .zonaCartas .carta,
+    .cartasManoA .cartaMano,
+    .cartasManoB .cartaMano {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 60 / 86;
+    }
+
+    .contenedorBotones {
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0.5rem 1.25rem;
+    }
+
+    .text {
+        font-size: 1rem;
+        padding: 0.3rem 0.6rem;
+    }
+}
+
+@media (max-width: 22.5rem) {
+    .vida {
+        height: 0.7rem;
+        width: 0.7rem;
+    }
+
+    .vida--perdida {
+        border-width: 0.125rem;
+    }
+
+    .puntosA,
+    .puntosB {
+        font-size: 1rem;
+    }
+}
+
+/* || MENOS MOVIMIENTO, SI EL SISTEMA LO PIDE || */
+
+@media (prefers-reduced-motion: reduce) {
+    .cartaMano,
+    .cardImage {
+        transition: none;
+    }
 }

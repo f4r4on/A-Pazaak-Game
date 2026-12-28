@@ -1,730 +1,421 @@
-// || VARIABLES GLOBALES ||
-let turnoActual = null;
+// || CONSTANTES ||
+const PUNTOS_MAXIMOS = 20;
+const CARTAS_EN_MANO = 4;
+const ESPERA_TURNO = 500;
+const ESPERA_RONDA = 1500;
+
+// || ELEMENTOS ||
 const reload = document.getElementById('reload');
 const comenzarJuego = document.getElementById('comenzarJuego');
 const pasarTurno = document.getElementById('pasarTurno');
 const plantarse = document.getElementById('plantarse');
-const listaHuecosCartas = document.querySelectorAll('.carta');
-const listaHuecosCartasMano = document.querySelectorAll('.cartaMano');
-const listaHuecosCartasA = document.querySelectorAll('.zcA');
-const listaHuecosCartasB = document.querySelectorAll('.zcB');
-const listaHuecosManoA = document.querySelectorAll('.cmA');
-const listaHuecosManoB = document.querySelectorAll('.cmB');
-let cartaSeleccionada1 = "";
-let cartaSeleccionada2 = "";
-let cartaSeleccionadaTemp = "";
-const jugadores = {
-    A: {
-        suma: 0,
-        elemento: document.getElementById('puntosA'),
-        habilitado: false,
-        plantado: false,
-        ganador: false,
-        vidas: 3,
-        cartas: []
-    },
+const tableroPrincipal = document.getElementById('tableroPrincipal');
+const anuncio = document.getElementById('anuncio'); // Texto para lectores de pantalla
 
-    B: {
+// || ESTADO ||
+// El estado vive aqui. El HTML solo lo muestra (ver "DIBUJAR"), nunca se lee de el.
+let baraja = [];
+let turnoActual = null;
+let empiezaRonda = 'A';      // Se alterna en cada ronda, tambien tras un empate
+let cartaManoJugada = false; // Solo se puede jugar una carta de la mano por turno
+let ultimoFoco = null;       // Control que usaba el jugador, para devolverle el foco
+
+function crearJugador(letra, numero) {
+    return {
         suma: 0,
-        elemento: document.getElementById('puntosB'),
-        habilitado: false,
         plantado: false,
-        ganador: false,
         vidas: 3,
-        cartas: []
-    }
+        mesa: [],   // Cartas jugadas en la ronda: { valor, color }
+        cartas: [], // Mano: numeros, o null si la carta ya se ha usado
+        elementos: {
+            puntos: document.getElementById('puntos' + letra),
+            mesa: document.querySelectorAll('.zc' + letra),
+            mano: document.querySelectorAll('.cm' + letra),
+            zonaVidas: document.querySelector('.vidas' + letra),
+            vidas: document.querySelectorAll('.vida--jugador' + letra),
+            aviso: document.getElementById('ganador' + numero),
+            textoAviso: document.getElementById('texto' + numero)
+        }
+    };
+}
+
+const jugadores = {
+    A: crearJugador('A', 1),
+    B: crearJugador('B', 2)
 };
 
-// || RECUPERAR LOS HUECOS DE LAS CARTAS ||
-
-listaHuecosCartas.forEach(card => {
-    card.addEventListener('click', () => {
-
-        if (cartaSeleccionada1 == "") {
-            cartaSeleccionada1 = card.id;
-        }
-        else if (cartaSeleccionada2 == "") {
-            cartaSeleccionada2 = card.id;
-        } else {
-            cartaSeleccionada1 = "";
-            cartaSeleccionada2 = "";
-        }
-    });
-});
-
-// || GENERADOR DE NUMEROS ||
-
-function numGen(jugador) {
-    const data = jugadores[jugador];
-    if (data.suma <= 20) {
-        const puntos = Math.floor(Math.random() * 10) + 1;
-        data.suma += puntos;
-        let tempPuntos = 0;
-
-        if (jugador == "A") {
-            for (const card of listaHuecosCartasA) {
-                if (card.textContent == "") {
-                    card.textContent = puntos;
-                    tempPuntos += parseInt(card.textContent, 10);
-                    if (tempPuntos <= 9){
-                        data.elemento.textContent = 'Puntos: 0' + tempPuntos;
-                    } else {
-                        data.elemento.textContent = 'Puntos: ' + tempPuntos;
-                    }
-                    return tempPuntos;
-                } else {
-                    tempPuntos += parseInt(card.textContent, 10);
-                    if (tempPuntos < 0){
-                        tempPuntos = 0;
-                    }
-                }
-            }
-        }
-
-        if (jugador == "B") {
-            for (const card of listaHuecosCartasB) {
-                if (card.textContent == "") {
-                    card.textContent = puntos;
-                    tempPuntos += parseInt(card.textContent, 10);
-                    if (tempPuntos <= 9){
-                        data.elemento.textContent = 'Puntos: 0' + tempPuntos;
-                    } else {
-                        data.elemento.textContent = 'Puntos: ' + tempPuntos;
-                    }
-                    return tempPuntos;
-                } else {
-                    tempPuntos += parseInt(card.textContent, 10);
-                }
-            }
-        }
-    }
-
-    return data.suma;
+function rivalDe(jugador) {
+    return jugador === 'A' ? 'B' : 'A';
 }
 
-// || GENERAR CARTAS MANO ||
-
-function handCarGen(jugador) {
+function mesaLlena(jugador) {
     const data = jugadores[jugador];
-    while (data.cartas.length < 4) {
+    return data.mesa.length >= data.elementos.mesa.length;
+}
+
+// || BARAJA Y MANO ||
+
+// Baraja comun de 40 cartas: cuatro de cada valor, del 1 al 10
+function crearBaraja() {
+    const cartas = [];
+    for (let valor = 1; valor <= 10; valor++) {
+        cartas.push(valor, valor, valor, valor);
+    }
+    for (let i = cartas.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cartas[i], cartas[j]] = [cartas[j], cartas[i]];
+    }
+    return cartas;
+}
+
+function crearMano() {
+    return Array.from({ length: CARTAS_EN_MANO }, () => {
         const signo = Math.random() < 0.5 ? 1 : -1;
-        const valorCarta = (Math.floor(Math.random() * 6) + 1) * signo;
-        data.cartas.push(valorCarta);
-        
-        if (jugador == 'A') {
-            console.log("Jugador recibe:", valorCarta);
-        }
-
-        if (jugador == 'B') {
-            console.log("IA recibe:", valorCarta);
-        }
-    }
-}
-
-// || ASIGNAR CARTAS TABLERO ||
-
-function asignarImagenCartas() {
-    for (const card of listaHuecosCartasA) {
-        if (card.textContent != "" && card.children.length === 0) {
-            const contenedor = document.getElementById(card.id);
-            const img = document.createElement("img");
-            const imgName = ("green-" + card.textContent + ".png");
-            img.src = "img/green/" + imgName;
-            img.alt = "";
-            img.className = "cardImage";
-            contenedor.appendChild(img);
-        }
-    }
-    for (const card of listaHuecosCartasB) {
-        if (card.textContent != "" && card.children.length === 0) {
-            const contenedor = document.getElementById(card.id);
-            const img = document.createElement("img");
-            const imgName = ("green-" + card.textContent + ".png");
-            img.src = "img/green/" + imgName;
-            img.alt = "";
-            img.className = "cardImage";
-            contenedor.appendChild(img);
-        }
-    }
-}
-
-// || ASIGNAR CARTAS MANO ||
-
-function asignarImagenCartasMano() {
-    listaHuecosManoA.forEach((card, i) => {
-        if (card.textContent !== "" && card.children.length === 0) {
-            const valor = parseInt(card.textContent, 10);
-            const color = valor > 0 ? 'blue' : 'red';
-            const nombre = Math.abs(valor);
-            const img = document.createElement('img');
-            img.src = `img/${color}/${color}-${nombre}.png`;
-            img.alt = '';
-            img.className = 'cardImage';
-            card.appendChild(img);
-        }
-    });
-
-    listaHuecosManoB.forEach((card) => {
-        if (card.textContent !== "" && card.children.length === 0) {
-            const img = document.createElement('img');
-            img.src = 'img/enemy/grey.png';
-            img.alt = '';
-            img.className = 'cardImage';
-            card.appendChild(img);
-        }
+        return (Math.floor(Math.random() * 6) + 1) * signo;
     });
 }
 
-function escribirCartasEnMano(jugador) {
-    const lista = jugador === 'A' ? listaHuecosManoA : listaHuecosManoB;
-    const cartas = jugadores[jugador].cartas;
+// || JUGAR CARTAS ||
 
-    for (let i = 0; i < lista.length; i++) {
-        lista[i].textContent = "";
-        lista[i].innerHTML = "";
-
-        if (cartas[i] !== undefined) {
-            lista[i].textContent = cartas[i];
-        }
-    }
+function ponerEnMesa(jugador, valor, color) {
+    const data = jugadores[jugador];
+    data.mesa.push({ valor, color });
+    data.suma = Math.max(0, data.suma + valor);
 }
 
-// || JUGAR CARTAS MANO ||
+function robarCarta(jugador) {
+    ponerEnMesa(jugador, baraja.pop(), 'green');
+}
 
-function jugarCartasMano(){
-    listaHuecosManoA.forEach(card => {
-        card.addEventListener('click', () =>{
-            const valor = parseInt(card.textContent, 10);
+function jugarCartaMano(jugador, indice) {
+    const data = jugadores[jugador];
+    const valor = data.cartas[indice];
+    data.cartas[indice] = null;
+    ponerEnMesa(jugador, valor, valor > 0 ? 'blue' : 'red');
+}
 
-            if (!jugadores.A.habilitado) return;
-            if (card.textContent === '') return;
-            if (isNaN(valor)) return;
+function plantar(jugador) {
+    jugadores[jugador].plantado = true;
+    mostrarAviso(jugador, 'Plantado', true);
+}
 
-            jugadores.A.suma += valor;
+// Con 20 puntos, o con la mesa llena sin pasarse, el jugador se planta solo
+function debePlantarse(jugador) {
+    const { suma } = jugadores[jugador];
+    return suma === PUNTOS_MAXIMOS || (mesaLlena(jugador) && suma < PUNTOS_MAXIMOS);
+}
 
-            if (jugadores.A.suma < 0){
-                jugadores.A.suma = 0;
-            }
+// || DIBUJAR ||
 
-            jugadores.A.elemento.textContent = jugadores.A.suma < 10
-                ? 'Puntos: 0' + jugadores.A.suma
-                : 'Puntos: ' + jugadores.A.suma;
-            
-            for (const hueco of listaHuecosCartasA){
-                if (hueco.textContent === ''){
-                    hueco.textContent = valor;
-                    const color = valor > 0 ? 'blue' : 'red';
-                    const nombre = Math.abs(valor);
-                    const img = document.createElement("img");
-                    img.src = `img/${color}/${color}-${nombre}.png`;
-                    img.alt = "";
-                    img.className = "cardImage";
-                    hueco.appendChild(img);
-                    break;
-                }
-            }
-            card.textContent = "";
-            card.innerHTML = "";
+const CARTA_OCULTA = { src: 'img/enemy/grey.png', alt: 'Carta oculta' };
 
-            const i = jugadores.A.cartas.indexOf(valor);
-            if (i !== -1) {
-                jugadores.A.cartas.splice(i, 1);
-            }
+function imagenCarta({ valor, color }) {
+    const signo = color === 'blue' ? '+' : '';
+    return { src: `img/${color}/${color}-${Math.abs(valor)}.png`, alt: `Carta ${signo}${valor}` };
+}
 
-            if (jugadores.A.suma > 20) {
-                finalizarPartida('B');
-                return;
-            }
+function imagenMano(valor) {
+    return imagenCarta({ valor, color: valor > 0 ? 'blue' : 'red' });
+}
 
-            if (jugadores.A.suma === 20) {
-                jugadores.A.plantado = true;
-                jugadores.A.habilitado = false;
-                let textoGanador1 = document.getElementById('texto1');
-                let ganador1 = document.getElementById('ganador1');
-                ganador1.style.background = '#08392B';
-                ganador1.style.display = 'flex';
-                textoGanador1.textContent = 'Plantado';
-                setTimeout(turnoB, 500);
-            }
+// Cambia la imagen de un hueco solo si es distinta, para que no parpadee
+function ponerImagen(hueco, imagen) {
+    const actual = hueco.querySelector('img');
+    if (!imagen) {
+        hueco.replaceChildren();
+        return;
+    }
+    if (actual && actual.getAttribute('src') === imagen.src) return;
 
-            listaHuecosManoA.forEach(c => {
-                c.style.pointerEvents = 'none';
-            })
+    const img = document.createElement('img');
+    img.src = imagen.src;
+    img.alt = imagen.alt;
+    img.className = 'cardImage';
+    img.draggable = false;
+    hueco.replaceChildren(img);
+}
+
+// Descarga las cartas antes de jugar para que no aparezcan vacias la primera vez
+function precargarImagenes() {
+    const cartas = [];
+    for (let valor = 1; valor <= 10; valor++) cartas.push({ valor, color: 'green' });
+    for (let valor = 1; valor <= 6; valor++) {
+        cartas.push({ valor, color: 'blue' }, { valor: -valor, color: 'red' });
+    }
+    return cartas.map(carta => {
+        const img = new Image();
+        img.src = imagenCarta(carta).src;
+        return img;
+    });
+}
+
+function puedeJugarMano() {
+    return turnoActual === 'A' && !cartaManoJugada && !mesaLlena('A');
+}
+
+function dibujar() {
+    if (document.activeElement.matches('.cmA, #pasarTurno, #plantarse')) {
+        ultimoFoco = document.activeElement;
+    }
+
+    for (const letra of ['A', 'B']) {
+        const { suma, mesa, cartas, vidas, elementos } = jugadores[letra];
+
+        elementos.puntos.textContent = 'Puntos: ' + String(suma).padStart(2, '0');
+        elementos.puntos.classList.toggle('turno-activo', turnoActual === letra);
+
+        elementos.mesa.forEach((hueco, i) => {
+            ponerImagen(hueco, mesa[i] && imagenCarta(mesa[i]));
         });
-    });
+
+        elementos.vidas.forEach((vida, i) => {
+            vida.classList.toggle('vida--perdida', i >= vidas);
+        });
+        elementos.zonaVidas.setAttribute('aria-label', `${letra === 'A' ? 'Tus vidas' : 'Vidas del oponente'}: ${vidas}`);
+
+        elementos.mano.forEach((hueco, i) => {
+            const valor = cartas[i];
+            const imagen = letra === 'A' ? imagenMano(valor) : CARTA_OCULTA;
+            ponerImagen(hueco, valor == null ? null : imagen);
+            if (letra === 'A') {
+                hueco.disabled = valor == null || !puedeJugarMano();
+            }
+        });
+    }
+
+    pasarTurno.disabled = turnoActual !== 'A';
+    plantarse.disabled = turnoActual !== 'A';
+    if (turnoActual === 'A') recuperarFoco();
 }
 
-// || BUCLE IA ||
+// Un boton desactivado pierde el foco. Al volver el turno se devuelve, para poder
+// jugar toda la partida con el teclado.
+function focoPerdido() {
+    const activo = document.activeElement;
+    return activo === document.body || activo.disabled;
+}
 
-function aplicarCartaIA(valorCarta){
-    jugadores.B.suma += valorCarta;
+function recuperarFoco() {
+    if (!ultimoFoco || !focoPerdido()) return;
+    (ultimoFoco.disabled ? pasarTurno : ultimoFoco).focus({ preventScroll: true });
+}
 
-    if (jugadores.B.suma < 0){
-        jugadores.B.suma = 0;
+function mostrarAviso(jugador, texto, atenuar = false) {
+    const { aviso, textoAviso } = jugadores[jugador].elementos;
+    textoAviso.textContent = texto;
+    aviso.classList.add('visible');
+    aviso.classList.toggle('atenuado', atenuar);
+}
+
+function resumenPuntos() {
+    return `Tú ${jugadores.A.suma}, oponente ${jugadores.B.suma}.`;
+}
+
+function ocultarAvisos() {
+    jugadores.A.elementos.aviso.classList.remove('visible');
+    jugadores.B.elementos.aviso.classList.remove('visible');
+}
+
+// || DECISION DE LA IA ||
+
+// Decide sin tocar el juego. Devuelve que carta de la mano jugar (indice o null)
+// y si se planta despues.
+function decidirIA({ suma, cartas, sumaRival, rivalPlantado, mesaLlena }) {
+    const convienePlantarse = total => {
+        if (total > PUNTOS_MAXIMOS) return false;
+        if (total === PUNTOS_MAXIMOS) return true;
+        if (!rivalPlantado) return total >= 17;
+        return total > sumaRival || (total === sumaRival && total >= 14);
+    };
+
+    // Jugadas posibles sin pasarse, de mayor a menor puntuacion
+    const jugadas = mesaLlena ? [] : cartas
+        .map((valor, indice) => ({ indice, valor, total: suma + valor }))
+        .filter(jugada => jugada.valor !== null && jugada.total <= PUNTOS_MAXIMOS)
+        .sort((a, b) => b.total - a.total);
+    const mejor = jugadas[0];
+
+    // Se ha pasado: usa la carta que la deje mas cerca de 20
+    if (suma > PUNTOS_MAXIMOS) {
+        if (!mejor) return { carta: null, plantarse: false };
+        return { carta: mejor.indice, plantarse: convienePlantarse(mejor.total) };
     }
 
-    jugadores.B.elemento.textContent = jugadores.B.suma < 10
-        ? 'Puntos: 0' + jugadores.B.suma
-        : 'Puntos: ' + jugadores.B.suma;
-
-    for (const hueco of listaHuecosCartasB){
-        if (hueco.textContent === ''){
-            hueco.textContent = valorCarta;
-            const color = valorCarta > 0 ? 'blue' : 'red';
-            const nombre = Math.abs(valorCarta);
-            const img = document.createElement('img');
-            img.src = `img/${color}/${color}-${nombre}.png`;
-            img.alt = "";
-            img.className = "cardImage";
-            hueco.appendChild(img);
-            break
-        }
+    // Ya gana: no gasta cartas
+    if (suma === PUNTOS_MAXIMOS || (rivalPlantado && suma > sumaRival)) {
+        return { carta: null, plantarse: true };
     }
 
-    const index = jugadores.B.cartas.indexOf(valorCarta);
-    if (index !== -1){
-        jugadores.B.cartas.splice(index, 1);
+    if (mejor && mejor.total === PUNTOS_MAXIMOS) {
+        return { carta: mejor.indice, plantarse: true };
     }
+
+    // El rival se ha plantado y una carta basta para superarlo
+    if (rivalPlantado && suma >= 14 && mejor && mejor.total > sumaRival) {
+        return { carta: mejor.indice, plantarse: true };
+    }
+
+    return { carta: null, plantarse: convienePlantarse(suma) };
 }
 
 function jugarIA() {
-    if (!jugadores.B.habilitado || jugadores.B.plantado) return;
-    const puntosB = numGen('B');
-    asignarImagenCartas()
+    const decision = decidirIA({
+        suma: jugadores.B.suma,
+        cartas: jugadores.B.cartas,
+        sumaRival: jugadores.A.suma,
+        rivalPlantado: jugadores.A.plantado,
+        mesaLlena: mesaLlena('B')
+    });
 
-    if (jugadores.A.plantado && puntosB > jugadores.A.suma && puntosB <= 20) {
-        jugadores.B.plantado = true;
-        jugadores.B.habilitado = false;
-        let textoGanador2 = document.getElementById('texto2');
-        let ganador2 = document.getElementById('ganador2');
-        ganador2.style.background = '#08392B';
-        ganador2.style.display = 'flex';
-        textoGanador2.textContent = 'Plantado';
-        setTimeout(turnoA, 500);
-        return;
+    if (decision.carta !== null) {
+        jugarCartaMano('B', decision.carta);
     }
-
-    if (puntosB > 20) {
-        const cartaNegativa = jugadores.B.cartas.find(c => c < 0 && (puntosB + c) <= 20);
-        if (cartaNegativa !== undefined) {
-            aplicarCartaIA(cartaNegativa);
-            escribirCartasEnMano('B');
-            asignarImagenCartasMano();
-
-            if (jugadores.B.suma === 20) {
-                jugadores.B.plantado = true;
-                jugadores.B.habilitado = false;
-                let textoGanador2 = document.getElementById('texto2');
-                let ganador2 = document.getElementById('ganador2');
-                ganador2.style.background = '#08392B';
-                ganador2.style.display = 'flex';
-                textoGanador2.textContent = 'Plantado';
-                setTimeout(turnoA, 500);
-                return;
-            }
-
-            if (jugadores.A.plantado && jugadores.B.suma > jugadores.A.suma && jugadores.B.suma <= 20) {
-                jugadores.B.plantado = true;
-                jugadores.B.habilitado = false;
-                let textoGanador2 = document.getElementById('texto2');
-                let ganador2 = document.getElementById('ganador2');
-                ganador2.style.background = '#08392B';
-                ganador2.style.display = 'flex';
-                textoGanador2.textContent = 'Plantado';
-                setTimeout(turnoA, 500);
-                return;
-            }
-            setTimeout(jugarIA, 500);
-            return;
-        }
-        finalizarPartida('A');
-        return;
+    if (decision.plantarse || debePlantarse('B')) {
+        plantar('B');
     }
-
-    if (puntosB === 20) {
-        jugadores.B.plantado = true;
-        jugadores.B.habilitado = false;
-        let textoGanador2 = document.getElementById('texto2');
-        let ganador2 = document.getElementById('ganador2');
-        ganador2.style.background = '#08392B';
-        ganador2.style.display = 'flex';
-        textoGanador2.textContent = 'Plantado'
-        setTimeout(turnoA, 500);
-        return;
-    }
-
-    const cartaExacta = jugadores.B.cartas.find(c => puntosB + c === 20);
-    if (cartaExacta !== undefined) {
-        aplicarCartaIA(cartaExacta);
-        jugadores.B.plantado = true;
-        jugadores.B.habilitado = false;
-        let textoGanador2 = document.getElementById('texto2');
-        let ganador2 = document.getElementById('ganador2');
-        ganador2.style.background = '#08392B';
-        ganador2.style.display = 'flex';
-        textoGanador2.textContent = 'Plantado';
-        setTimeout(turnoA, 500);
-        return;
-    }
-
-    if (jugadores.A.plantado) {
-        
-        if (jugadores.B.suma < 14) {
-            setTimeout(jugarIA, 500);
-            return;
-        }
-
-        if (jugadores.A.suma === 20) {
-            const puedeEmpatar = jugadores.B.cartas.some(carta => (jugadores.B.suma + carta) === 20);
-            if (puedeEmpatar) {
-                const cartaEmpate = jugadores.B.cartas.find(carta => (jugadores.B.suma + carta) === 20);
-                aplicarCartaIA(cartaEmpate);
-                escribirCartasEnMano('B');
-                asignarImagenCartasMano();
-                jugadores.B.plantado = true;
-                jugadores.B.habilitado = false;
-                let textoGanador2 = document.getElementById('texto2');
-                let ganador2 = document.getElementById('ganador2');
-                ganador2.style.background = '#08392B';
-                ganador2.style.display = 'flex';
-                textoGanador2.textContent = 'Plantado';
-                setTimeout(turnoA, 500);
-                return;
-            } else {
-                // No puede empatar ahora, pero puede esperar cartas automáticas
-                setTimeout(jugarIA, 500);
-                return;
-            }
-        }
-
-        for (const carta of jugadores.B.cartas) {
-            const simulado = puntosB + carta;
-            if (simulado > jugadores.A.suma && simulado <= 20) {
-                aplicarCartaIA(carta);
-                escribirCartasEnMano('B');
-                asignarImagenCartasMano();
-
-                if (jugadores.B.suma > jugadores.A.suma && jugadores.B.suma <= 20) {
-                    jugadores.B.plantado = true;
-                    jugadores.B.habilitado = false;
-                    let textoGanador2 = document.getElementById('texto2');
-                    let ganador2 = document.getElementById('ganador2');
-                    ganador2.style.background = '#08392B';
-                    ganador2.style.display = 'flex';
-                    textoGanador2.textContent = 'Plantado';
-                    setTimeout(turnoA, 500);
-                    return;
-                }
-                setTimeout(jugarIA, 500);
-                return;
-            }
-        }
-
-        if (puntosB < jugadores.A.suma && puntosB < 20) {
-            setTimeout(jugarIA, 500);
-            return;
-        }
-
-        jugadores.B.plantado = true;
-        jugadores.B.habilitado = false;
-        let textoGanador2 = document.getElementById('texto2');
-        let ganador2 = document.getElementById('ganador2');
-        ganador2.style.background = '#08392B';
-        ganador2.style.display = 'flex';
-        textoGanador2.textContent = 'Plantado';
-        setTimeout(turnoA, 500);
-        return;
-    }
-
-    if (puntosB >= 17) {
-        if (!jugadores.A.plantado) {
-            jugadores.B.plantado = true;
-            jugadores.B.habilitado = false;
-            let textoGanador2 = document.getElementById('texto2');
-            let ganador2 = document.getElementById('ganador2');
-            ganador2.style.background = '#08392B';
-            ganador2.style.display = 'flex';
-            textoGanador2.textContent = 'Plantado';
-            setTimeout(turnoA, 500);
-            return;
-        }
-
-        if (puntosB >= jugadores.A.suma) {
-            jugadores.B.plantado = true;
-            jugadores.B.habilitado = false;
-            let textoGanador2 = document.getElementById('texto2');
-            let ganador2 = document.getElementById('ganador2');
-            ganador2.style.background = '#08392B';
-            ganador2.style.display = 'flex';
-            textoGanador2.textContent = 'Plantado';
-            setTimeout(turnoA, 500);
-            return;
-        }
-        setTimeout(jugarIA, 500);
-        return;
-    }
-    setTimeout(turnoA, 500);
+    terminarTurno('B');
 }
 
-// || RESALTADO DE TURNO ||
+// || TURNOS ||
 
-function resaltarTurno(jugador){
-    jugadores.A.elemento.classList.remove('turno-activo');
-    jugadores.B.elemento.classList.remove('turno-activo');
-    jugadores[jugador].elemento.classList.add('turno-activo');
-}
+function iniciarTurno(jugador) {
+    turnoActual = jugador;
+    cartaManoJugada = false;
+    robarCarta(jugador);
 
-// || TURNOS A Y B ||
-
-function turnoA() {
-    if (jugadores.A.plantado) {
-        setTimeout(turnoB, 500);
+    if (jugador === 'B') {
+        dibujar(); // Se ve la carta robada antes de que la IA decida
+        setTimeout(jugarIA, ESPERA_TURNO);
         return;
     }
 
-    turnoActual = 'A';
-    resaltarTurno('A');
-    pasarTurno.disabled = true;
-    plantarse.disabled = true;
+    if (debePlantarse('A')) {
+        plantar('A');
+        terminarTurno('A');
+        return;
+    }
+    // Pasado de 20 y sin hueco para una carta roja: no hay salvacion
+    if (jugadores.A.suma > PUNTOS_MAXIMOS && mesaLlena('A')) {
+        terminarTurno('A');
+        return;
+    }
+    dibujar();
+    anuncio.textContent = `Tu turno. ${resumenPuntos()}`;
+}
 
-    const puntosA = numGen('A')
-    asignarImagenCartas()
-    jugadores.A.habilitado = true;
-    jugadores.B.habilitado = false;
+// Todo turno acaba aqui, asi nadie puede pasarse de 20 y seguir jugando
+function terminarTurno(jugador) {
+    const rival = rivalDe(jugador);
+    if (jugador === 'A') {
+        turnoActual = null; // Bloquea los controles hasta el siguiente turno
+    }
+    dibujar();
 
-    if (puntosA === 20) {
-        jugadores.A.plantado = true;
-        jugadores.A.habilitado = false;
-        let textoGanador1 = document.getElementById('texto1');
-        let ganador1 = document.getElementById('ganador1');
-        ganador1.style.background = '#08392B';
-        ganador1.style.display = 'flex';
-        textoGanador1.textContent = 'Plantado'
-        setTimeout(turnoB, 500);
+    if (jugadores[jugador].suma > PUNTOS_MAXIMOS) {
+        finalizarRonda(rival);
         return;
     }
 
-    pasarTurno.disabled = false;
-    plantarse.disabled = false;
+    if (jugadores.A.plantado && jugadores.B.plantado) {
+        const diferencia = jugadores.A.suma - jugadores.B.suma;
+        finalizarRonda(diferencia > 0 ? 'A' : diferencia < 0 ? 'B' : null);
+        return;
+    }
 
-    listaHuecosManoA.forEach(c => {
-        c.style.pointerEvents = 'auto';
-    })
+    const siguiente = jugadores[rival].plantado ? jugador : rival;
+    setTimeout(() => iniciarTurno(siguiente), ESPERA_TURNO);
 }
 
-function turnoB() {
-    turnoActual = 'B';
-    resaltarTurno('B');
-    jugadores.A.habilitado = false;
-    jugadores.B.habilitado = true;
-    if (jugadores.B.plantado) {
-        if (jugadores.A.plantado) {
-            if (jugadores.A.suma > jugadores.B.suma) {
-                finalizarPartida('A');
-            } else if (jugadores.A.suma < jugadores.B.suma) {
-                finalizarPartida('B');
-            } else {
-                finalizarPartida('empate');
-            }
-            return;
+// || RONDAS Y PARTIDA ||
+
+function iniciarRonda() {
+    baraja = crearBaraja();
+    turnoActual = null;
+    for (const data of Object.values(jugadores)) {
+        data.suma = 0;
+        data.plantado = false;
+        data.mesa = [];
+    }
+    ocultarAvisos();
+    dibujar();
+    const primero = empiezaRonda;
+    empiezaRonda = rivalDe(primero);
+    setTimeout(() => iniciarTurno(primero), ESPERA_TURNO);
+}
+
+// ganador: 'A', 'B' o null si hay empate
+function finalizarRonda(ganador) {
+    turnoActual = null;
+    ocultarAvisos();
+
+    let resultado = 'Empate';
+    if (ganador === null) {
+        mostrarAviso('A', resultado, true);
+        mostrarAviso('B', resultado, true);
+    } else {
+        jugadores[rivalDe(ganador)].vidas--;
+        resultado = ganador === 'A' ? 'Ganas la ronda' : 'El oponente gana la ronda';
+        mostrarAviso(ganador, resultado);
+    }
+    dibujar();
+    anuncio.textContent = `${resultado}. ${resumenPuntos()}`;
+
+    const partidaTerminada = ganador !== null && jugadores[rivalDe(ganador)].vidas <= 0;
+    setTimeout(partidaTerminada ? () => finalizarPartida(ganador) : iniciarRonda, ESPERA_RONDA);
+}
+
+function finalizarPartida(ganador) {
+    const resultado = ganador === 'A' ? '¡Has ganado la partida!' : 'El oponente gana la partida';
+    mostrarAviso(ganador, resultado);
+    anuncio.textContent = resultado;
+    if (focoPerdido()) reload.focus({ preventScroll: true });
+}
+
+// || CONTROLES ||
+
+jugadores.A.elementos.mano.forEach((hueco, indice) => {
+    hueco.addEventListener('click', () => {
+        if (!puedeJugarMano() || jugadores.A.cartas[indice] == null) return;
+
+        jugarCartaMano('A', indice);
+        cartaManoJugada = true;
+
+        if (debePlantarse('A')) {
+            plantar('A');
+            terminarTurno('A');
+        } else if (jugadores.A.suma > PUNTOS_MAXIMOS) {
+            terminarTurno('A');
+        } else {
+            dibujar();
         }
-        setTimeout(turnoA, 500);
-        return;
-    }
-    jugarIA();
-}
-
-// || BOTON PASAR TURNO ||
-
-pasarTurno.addEventListener('click', function () {
-    if (turnoActual !== 'A' || jugadores.A.habilitado === false) return;
-    pasarTurno.disabled = true;
-    plantarse.disabled = true;
-    jugadores.A.habilitado = false
-    turnoB();
+    });
 });
 
-// || BOTON PLANTARSE ||
-
-plantarse.addEventListener('click', function () {
-    if (turnoActual !== 'A' || jugadores.A.habilitado === false) return;
-    jugadores.A.plantado = true;
-    pasarTurno.disabled = true;
-    plantarse.disabled = true;
-    jugadores.A.habilitado = false;
-    let textoGanador1 = document.getElementById('texto1');
-    let ganador1 = document.getElementById('ganador1');
-    ganador1.style.background = '#08392B';
-    ganador1.style.display = 'flex';
-    textoGanador1.textContent = 'Plantado'
-    
-    if (jugadores.A.suma > 20){
-        finalizarPartida('B');
-        return
-    }
-    setTimeout(turnoB, 500);
+pasarTurno.addEventListener('click', () => {
+    if (turnoActual !== 'A') return;
+    terminarTurno('A');
 });
 
-// || BOTON REINICIAR PARTIDA ||
+plantarse.addEventListener('click', () => {
+    if (turnoActual !== 'A') return;
+    plantar('A');
+    terminarTurno('A');
+});
 
-reload.addEventListener('click', (_) => {
+reload.addEventListener('click', () => {
     location.reload();
 });
 
-// || BOTON COMENZAR PARTIDA ||
-
-comenzarJuego.addEventListener('click', function () {
-    handCarGen('A');
-    handCarGen('B');
-    escribirCartasEnMano('A');
-    escribirCartasEnMano('B');
-    asignarImagenCartasMano();
-    jugarCartasMano();
-    document.getElementById('tableroPrincipal').style.filter = 'none';
+comenzarJuego.addEventListener('click', () => {
+    jugadores.A.cartas = crearMano();
+    jugadores.B.cartas = crearMano();
+    tableroPrincipal.classList.add('en-juego');
+    tableroPrincipal.inert = false;
     comenzarJuego.style.display = 'none';
-    setTimeout(() => {
-        turnoA();
-    }, 500);
-})
+    ultimoFoco = pasarTurno;
+    iniciarRonda();
+});
 
-// || QUITAR VIDAS VISUAL ||
+// || INICIO ||
 
-function quitarVidas(jugador){
-    const vidasRestantes = jugadores[jugador].vidas;
-    const clase = jugador === 'A' ? 'vida--jugadorA' : 'vida--jugadorB';
-    const vidas = document.querySelectorAll(`.${clase}`);
-
-    for (let i = 0; i < vidas.length; i++){
-        if (i >= vidasRestantes){
-            vidas[i].classList.add('vida--perdida');
-        } else {
-            vidas[i].classList.remove('vida--perdida');
-        }
-    }
-}
-
-// || BUCLE DE PARTIDAS ||
-
-function reiniciarRonda(){
-    jugadores.A.suma = 0;
-    jugadores.A.plantado = false;
-    jugadores.A.habilitado = false;
-    jugadores.A.elemento.textContent = 'Puntos: 00';
-
-    jugadores.B.suma = 0;
-    jugadores.B.plantado = false;
-    jugadores.B.habilitado = false;
-    jugadores.B.elemento.textContent = 'Puntos: 00';
-
-    [...listaHuecosCartasA, ...listaHuecosCartasB].forEach(card => {
-        card.textContent = '';
-        card.innerHTML = '';
-    });
-
-    listaHuecosManoA.forEach(card => {
-    card.textContent = '';
-    card.innerHTML = '';
-    card.style.pointerEvents = 'auto';
-    });
-
-    document.getElementById('ganador1').style.display = 'none';
-    document.getElementById('ganador2').style.display = 'none';
-
-    escribirCartasEnMano('A');
-    asignarImagenCartasMano('A');
-    
-    escribirCartasEnMano('B');
-    asignarImagenCartasMano('B');
-    
-    jugarCartasMano();
-    setTimeout(turnoA, 500);
-}
-
-// || RESULTADO FINAL PARTIDA ||
-
-function mostrarGanadorFinal(ganador) {
-    if (ganador === 'A') {
-        let bloque = document.getElementById('ganador1');
-        let texto = document.getElementById('texto1');
-        bloque.style.display = 'flex';
-        bloque.style.background = '#08392B';
-        texto.textContent = '¡Has ganado la partida!';
-    } else if (ganador === 'B') {
-        let bloque = document.getElementById('ganador2');
-        let texto = document.getElementById('texto2');
-        bloque.style.display = 'flex';
-        bloque.style.background = '#08392B';
-        texto.textContent = '¡El Jugador 2 es el ganador!';
-    }
-
-    pasarTurno.disabled = true;
-    plantarse.disabled = true;
-
-    [...listaHuecosManoA, ...listaHuecosManoB].forEach(card => {
-        card.style.pointerEvents = 'none';
-    });
-}
-
-// || FINALIZAR PARTIDA ||
-
-function finalizarPartida(ganador) {
-    jugadores.A.habilitado = false;
-    jugadores.B.habilitado = false;
-    pasarTurno.disabled = true;
-    plantarse.disabled = true;
-
-    if (ganador === 'A'){
-        jugadores.B.vidas--;
-        quitarVidas('B');
-    } else if (ganador === 'B'){
-        jugadores.A.vidas--;
-        quitarVidas('A');
-    }
-
-    switch (ganador) {
-        case 'A':
-            let ganador1 = document.getElementById('ganador1');
-            let textoGanador1 = document.getElementById('texto1');
-            ganador1.style.display = 'flex';
-            ganador1.style.background = '#08392B';
-            textoGanador1.textContent = '¡El Jugador 1 es el ganador!';
-            break;
-        case 'B':
-            let ganador2 = document.getElementById('ganador2');
-            let textoGanador2 = document.getElementById('texto2');
-            ganador2.style.display = 'flex';
-            ganador2.style.background = '#08392B';
-            textoGanador2.textContent = '¡El Jugador 2 es el ganador!';
-            break;
-        case 'empate':
-            let empate1 = document.getElementById('ganador1');
-            let textoEmpate1 = document.getElementById('texto1');
-            empate1.style.display = 'flex';
-            textoEmpate1.textContent = 'Empate'
-            empate1.style.background = '#08392B';
-            let empate2 = document.getElementById('ganador2');
-            let textoEmpate2 = document.getElementById('texto2');
-            empate2.style.display = 'flex';
-            textoEmpate2.textContent = 'Empate'
-            empate2.style.background = '#08392B';
-            break;
-    }
-
-    if (jugadores.A.vidas <= 0) {
-        setTimeout(() => {
-            mostrarGanadorFinal('B');
-        }, 1000);
-        return;
-    }
-
-    if (jugadores.B.vidas <= 0) {
-        setTimeout(() => {
-            mostrarGanadorFinal('A');
-        }, 1000);
-        return;
-    }
-
-    setTimeout(() => {
-        reiniciarRonda();
-    }, 1500);
-}
+const imagenesPrecargadas = precargarImagenes(); // La referencia evita que se descarten

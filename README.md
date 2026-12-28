@@ -5,10 +5,13 @@
 ## Reglas del juego:
 
 1. El jugador y el oponente deben alcanzar una puntuacion final la mas cercana a 20 sin pasar este numero (Similar al BlackJack).
-2. Existen diferentes tipos de cartas: Carta azul (suma la cantidad), carta roja (resta la cantidad) y carta roja/azul (estableces si la carta suma o resta la cantidad).
-3. Se sacan cartas aleatorias del 1 al 10 de la baraja aleatoria.
+2. Existen diferentes tipos de cartas: Carta azul (suma la cantidad), carta roja (resta la cantidad) y, próximamente, carta roja/azul (estableces si la carta suma o resta la cantidad).
+3. Se roban cartas de una baraja común de 40 (cuatro de cada valor, del 1 al 10), que se baraja en cada ronda.
 4. El jugador y el oponente pueden sacar cartas para subir o bajar la puntuacion final.
-5. Quien acabe con las 3 vidas del oponente gana la partida.
+5. Las 4 cartas de la mano duran toda la partida y solo se puede jugar una por turno.
+6. Quien termina su turno con más de 20 puntos pierde la ronda. Con 20, o al llenar las 10 casillas, se planta automáticamente.
+7. El jugador empieza la primera ronda y después se alterna, también tras un empate.
+8. Quien acabe con las 3 vidas del oponente gana la partida.
 
 ### Cartas del jugador:
 
