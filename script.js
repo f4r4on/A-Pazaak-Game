@@ -9,6 +9,7 @@ const reload = document.getElementById('reload');
 const comenzarJuego = document.getElementById('comenzarJuego');
 const pasarTurno = document.getElementById('pasarTurno');
 const plantarse = document.getElementById('plantarse');
+const botonSonido = document.getElementById('botonSonido');
 const tableroPrincipal = document.getElementById('tableroPrincipal');
 const anuncio = document.getElementById('anuncio'); // Texto para lectores de pantalla
 
@@ -85,6 +86,7 @@ function ponerEnMesa(jugador, valor, color) {
 
 function robarCarta(jugador) {
     ponerEnMesa(jugador, baraja.pop(), 'green');
+    sonidos.reproducir('robar');
 }
 
 function jugarCartaMano(jugador, indice) {
@@ -92,6 +94,7 @@ function jugarCartaMano(jugador, indice) {
     const valor = data.cartas[indice];
     data.cartas[indice] = null;
     ponerEnMesa(jugador, valor, valor > 0 ? 'blue' : 'red');
+    sonidos.reproducir('colocar');
 }
 
 function plantar(jugador) {
@@ -356,6 +359,7 @@ function finalizarRonda(ganador) {
         jugadores[rivalDe(ganador)].vidas--;
         resultado = ganador === 'A' ? 'Ganas la ronda' : 'El oponente gana la ronda';
         mostrarAviso(ganador, resultado);
+        sonidos.reproducir(ganador === 'A' ? 'ganarRonda' : 'perderRonda');
     }
     dibujar();
     anuncio.textContent = `${resultado}. ${resumenPuntos()}`;
@@ -367,6 +371,7 @@ function finalizarRonda(ganador) {
 function finalizarPartida(ganador) {
     const resultado = ganador === 'A' ? '¡Has ganado la partida!' : 'El oponente gana la partida';
     mostrarAviso(ganador, resultado);
+    sonidos.reproducir(ganador === 'A' ? 'ganarPartida' : 'perderPartida');
     anuncio.textContent = resultado;
     if (focoPerdido()) reload.focus({ preventScroll: true });
 }
@@ -402,6 +407,15 @@ plantarse.addEventListener('click', () => {
     terminarTurno('A');
 });
 
+function mostrarEstadoSonido() {
+    botonSonido.textContent = 'Sonido: ' + (sonidos.activos ? 'Sí' : 'No');
+}
+
+botonSonido.addEventListener('click', () => {
+    sonidos.alternar();
+    mostrarEstadoSonido();
+});
+
 reload.addEventListener('click', () => {
     location.reload();
 });
@@ -418,4 +432,5 @@ comenzarJuego.addEventListener('click', () => {
 
 // || INICIO ||
 
+mostrarEstadoSonido();
 const imagenesPrecargadas = precargarImagenes(); // La referencia evita que se descarten

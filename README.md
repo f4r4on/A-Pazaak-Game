@@ -41,4 +41,4 @@
 - [ ] 📅 Easter egg's.
 - [ ] 📅 Exportar el proyecto a uno nuevo hecho 100% en React.
 - [ ] 📅 Rework visual del proyecto.
-- [ ] 📅 Sonidos y música.
+- [ ] 🚧 Sonidos (hechos) y música (pendiente).

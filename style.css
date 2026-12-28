@@ -353,6 +353,12 @@ body {
     cursor: default;
 }
 
+/* En la mitad derecha del tablero, lejos de los botones de juego */
+.btnSonido {
+    margin-left: auto;
+    margin-right: 5.15rem;
+}
+
 .btnEmpezar {
     position: absolute;
     top: 50%;
@@ -491,9 +497,14 @@ body {
     }
 
     .contenedorBotones {
+        flex-wrap: wrap;
         justify-content: center;
         gap: 0.5rem;
         padding: 0.5rem 0.5rem 1.25rem;
+    }
+
+    .btnSonido {
+        margin: 0;
     }
 
     .text {
